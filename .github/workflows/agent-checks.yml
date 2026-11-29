@@ -5,6 +5,8 @@ permissions:
   contents: read
 jobs:
   agent-checks:
+    # An owner pull request ran `agent-checks check` in the pre-commit hook (lefthook.yml); this job is for forks and bots.
+    if: github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.type == 'Bot'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
