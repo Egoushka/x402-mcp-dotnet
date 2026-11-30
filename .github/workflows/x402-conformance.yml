@@ -18,6 +18,10 @@ env:
   X402__PayTo: "0x000000000000000000000000000000000000dEaD"
   npm_config_ignore_scripts: "true"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   conformance:
     runs-on: ubuntu-latest

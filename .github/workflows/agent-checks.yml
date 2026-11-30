@@ -3,6 +3,10 @@ name: agent-checks
 on: pull_request
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   agent-checks:
     # An owner pull request ran `agent-checks check` in the pre-commit hook (lefthook.yml); this job is for forks and bots.
