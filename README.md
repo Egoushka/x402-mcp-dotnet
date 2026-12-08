@@ -8,6 +8,8 @@
 
 # x402-mcp-dotnet
 
+Docs: <https://hrabovskyi.online/projects/x402-mcp-dotnet/docs/>
+
 > Paid MCP tools for .NET: mark a tool [PaidTool] and an AI agent pays for each call in USDC before it runs.
 
 <!-- readme:status:start -->
