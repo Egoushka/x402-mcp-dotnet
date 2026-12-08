@@ -1,0 +1,7 @@
+$ dotnet run --project samples/PaidMcpServer --urls http://localhost:5000 --X402:PayTo=0x000000000000000000000000000000000000dEaD &>/dev/null & sleep 25
+
+$ X402_PRIVATE_KEY=0x$(openssl rand -hex 32) dotnet run --project samples/PayingAgent -- http://localhost:5000/mcp USD; echo "exit $?"
+Paying from 0x97669c3F63DBA54400E808F4301723C7c4132ef4
+Server asks 1000 atomic units of USDC on eip155:84532 for mcp://tool/nbu_rate
+Payment refused: invalid_exact_evm_insufficient_balance
+exit 1
