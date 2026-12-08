@@ -1,67 +1,48 @@
-<!-- readme:header:start -->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
+  <img alt="x402-mcp-dotnet: Paid MCP tools for .NET: mark a tool [PaidTool] and an AI agent pays for each call in USDC before it runs." src=".github/readme/banner-light.svg" width="100%">
+</picture>
+
 <p>
-  <img alt="status: Active" src="https://img.shields.io/badge/status-Active-2ea44f">
   <a href="https://github.com/Egoushka/x402-mcp-dotnet/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Egoushka/x402-mcp-dotnet/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="last commit" src="https://img.shields.io/github/last-commit/Egoushka/x402-mcp-dotnet?label=last%20change">
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-5f5a51"></a>
 </p>
-<!-- readme:header:end -->
 
-# x402-mcp-dotnet
-
-Docs: <https://hrabovskyi.online/projects/x402-mcp-dotnet/docs/>
-
-> Paid MCP tools for .NET: mark a tool [PaidTool] and an AI agent pays for each call in USDC before it runs.
+Paid MCP tools for .NET: mark a tool [PaidTool] and an AI agent pays for each call in USDC before it runs.
 
 <!-- readme:status:start -->
 **Active**. I work on it this month.
 <!-- readme:status:end -->
-
-```mermaid
-sequenceDiagram
-  participant A as AI agent
-  participant S as MCP server
-  participant F as Facilitator
-  A->>S: tools/call nbu_rate
-  S-->>A: PaymentRequired (price, asset, payTo)
-  Note over A: sign a USDC transfer authorization
-  A->>S: tools/call + _meta["x402/payment"]
-  S->>F: verify
-  Note over S: run the tool
-  S->>F: settle
-  S-->>A: result + _meta["x402/payment-response"] (tx hash)
-```
-
-## Why
 
 [x402](https://www.x402.org) is a protocol for paying per request with a stablecoin: the server answers "payment
 required" with a price, and the client retries with a signed payment. The .NET x402 libraries I found cover HTTP
 endpoints. I wanted the same for MCP (Model Context Protocol) tool calls, so an agent can buy one tool call at a
 time without an account or an API key.
 
-## What it does
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/demo-dark.svg">
+  <img alt="Terminal recording: the sample server and agent against the public x402.org testnet facilitator" src=".github/readme/demo-light.svg">
+</picture>
 
-- **Paid tools with one attribute.** `[PaidTool("1000")]` on a tool charges 0.001 USDC per call; tools without it
-  stay free. Price, asset, recipient and network can be set per tool.
-- **A paying client.** `CallPaidToolAsync` pays only when the server asks, and only within the wallet's allowances.  Pass an `X402SpendLimiter` for per-call, per-day and per-server caps.
-- **No charge for failed work.** If the tool throws or returns an error, nothing is settled.
-- **No keys on the server.** The payer signs; a facilitator (an x402 service that checks and submits payments)
-  moves the USDC on chain.
+<sub>Recorded by readme-kit from the two <a href="samples">samples</a>: a fresh, empty test wallet signs a payment, the
+public x402.org testnet facilitator refuses it for lack of funds, and the paid tool does not run.</sub>
 
-It implements the [x402 v2 MCP transport](https://github.com/coinbase/x402/blob/main/specs/transports-v2/mcp.md)
-for the official [ModelContextProtocol C# SDK](https://github.com/modelcontextprotocol/csharp-sdk), on top of
-[michielpost/x402-dotnet](https://github.com/michielpost/x402-dotnet) for the protocol types, the facilitator
-client and the EVM wallet.
+## Quickstart
 
-Not here: the `upto` scheme (charge by usage), a mainnet run, and payment by MCP hosts on their own; the
-[limits](docs/explanation/payment-checks.md#limits) say more.
+You need the .NET 10 SDK. The package is not on NuGet yet (id `Egoushka.X402.Mcp`; the release workflow is in
+place), so this clones the repo and runs its tests: a real MCP client and server in one process, a real EVM key
+signing each payment, and a fake facilitator, so it needs no wallet, no funds and no account.
 
-## Quick start
+```sh
+git clone https://github.com/Egoushka/x402-mcp-dotnet && cd x402-mcp-dotnet
+dotnet test
+```
 
-Not on NuGet yet (package id `Egoushka.X402.Mcp`; the release workflow is in place). Until the first release,
-clone the repo and reference the project. Targets .NET 10.
+### Use it in your project
 
-```bash
-git clone https://github.com/Egoushka/x402-mcp-dotnet
+Until the first release, reference the project from a clone:
+
+```text
 dotnet add reference x402-mcp-dotnet/src/X402.Mcp/X402.Mcp.csproj
 ```
 
@@ -89,10 +70,60 @@ var result = await mcpClient.CallPaidToolAsync("nbu_rate", args, wallet);
 var receipt = result.GetPaymentSettlement(); // tx hash, payer, network
 ```
 
-`dotnet test` runs a real MCP client and server in process, signs with a real EVM key and uses a fake
-facilitator. To pay on the public testnet, see [run the samples](docs/how-to/run-the-samples.md).
+### Pay on the testnet
+
+This needs a Base Sepolia test key holding test USDC from [faucet.circle.com](https://faucet.circle.com), and an
+address to receive payments. Run the server and the agent in two terminals:
+
+```text
+dotnet run --project samples/PaidMcpServer --urls http://localhost:5000 --X402:PayTo=0xYourAddress
+X402_PRIVATE_KEY=<base sepolia test key> dotnet run --project samples/PayingAgent -- http://localhost:5000/mcp USD
+```
+
+A funded key gets the rate and a link to the transaction on sepolia.basescan.org; [run the samples](docs/how-to/run-the-samples.md)
+has the details.
+
+## What it does
+
+- **Paid tools with one attribute.** `[PaidTool("1000")]` on a tool charges 0.001 USDC per call; tools without it
+  stay free. Price, asset, recipient and network can be set per tool.
+- **A paying client.** `CallPaidToolAsync` pays only when the server asks, and only within the wallet's allowances.
+  Pass an `X402SpendLimiter` for per-call, per-day and per-server caps.
+- **No charge for failed work.** If the tool throws or returns an error, nothing is settled.
+- **No keys on the server.** The payer signs; a facilitator (an x402 service that checks and submits payments)
+  moves the USDC on chain.
+
+It implements the [x402 v2 MCP transport](https://github.com/coinbase/x402/blob/main/specs/transports-v2/mcp.md)
+for the official [ModelContextProtocol C# SDK](https://github.com/modelcontextprotocol/csharp-sdk), on top of
+[michielpost/x402-dotnet](https://github.com/michielpost/x402-dotnet) for the protocol types, the facilitator
+client and the EVM wallet.
+
+## What it does not do
+
+- Only the `exact` scheme: no `upto` (charge by usage).
+- No mainnet run yet. It is tested against the public x402.org testnet facilitator up to verification, and end to
+  end against a fake facilitator.
+- MCP hosts do not pay on their own: the paying side is your agent code calling `CallPaidToolAsync`.
+- If two calls race with the same signed payment, both run, but only the first settles and gets the output.
+
+The [limits](docs/explanation/payment-checks.md#limits) say more.
 
 ## How it works
+
+```mermaid
+sequenceDiagram
+  participant A as AI agent
+  participant S as MCP server
+  participant F as Facilitator
+  A->>S: tools/call nbu_rate
+  S-->>A: PaymentRequired (price, asset, payTo)
+  Note over A: sign a USDC transfer authorization
+  A->>S: tools/call + _meta["x402/payment"]
+  S->>F: verify
+  Note over S: run the tool
+  S->>F: settle
+  S-->>A: result + _meta["x402/payment-response"] (tx hash)
+```
 
 A call to a paid tool without payment gets an MCP error result whose `structuredContent` is the x402
 PaymentRequired: price, asset, network and recipient. The client signs an EIP-3009 authorization (a signed
@@ -104,13 +135,21 @@ If settlement fails, the tool's output is withheld. The receipt goes back in `_m
 
 ## Docs
 
+The project page: <https://hrabovskyi.online/projects/x402-mcp-dotnet/>.
+
 - [Server reference](docs/reference/server.md): `[PaidTool]` and `X402McpOptions`, every property and default.
 - [Client reference](docs/reference/client.md): wallet allowances, `CallPaidToolAsync`, reading receipts and refusals.
 - [What the server checks](docs/explanation/payment-checks.md): each failure path and the known limits.
 - [Run the samples](docs/how-to/run-the-samples.md): the sample server and agent against the x402.org testnet.
 
-<!-- readme:footer:start -->
----
+## Help and feedback
 
-<sub>Made by [Yehor Hrabovskyi](https://hrabovskyi.online) · [MIT licence](LICENSE).</sub>
-<!-- readme:footer:end -->
+- **Something broke or surprised you:** [open an issue](https://github.com/Egoushka/x402-mcp-dotnet/issues/new/choose).
+  Say which facilitator you used and paste the `Payment refused: …` reason or the receipt the client printed
+  (never a private key).
+- **A security problem:** follow the [security policy](https://github.com/Egoushka/x402-mcp-dotnet/security/policy),
+  not a public issue.
+
+## Licence
+
+[MIT](LICENSE). Made by [Yehor Hrabovskyi](https://hrabovskyi.online).

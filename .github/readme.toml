@@ -1,0 +1,18 @@
+# README system (Egoushka/ci readme-kit): the banner, the promise line and the demo are drawn from this file.
+name = "x402-mcp-dotnet"
+promise = "Paid MCP tools for .NET: mark a tool [PaidTool] and an AI agent pays for each call in USDC before it runs."
+kind = "library"
+tags = ["C# / .NET 10", "MCP", "x402", "USDC"]
+
+[demo]
+title = "the sample server and agent against the public x402.org testnet facilitator"
+cols = 72
+
+[[demo.step]]
+cmd = "dotnet run --project samples/PaidMcpServer --urls http://localhost:5000 --X402:PayTo=0x000000000000000000000000000000000000dEaD &>/dev/null & sleep 25"
+
+[[demo.step]]
+cmd = "X402_PRIVATE_KEY=0x$(openssl rand -hex 32) dotnet run --project samples/PayingAgent -- http://localhost:5000/mcp USD; echo \"exit $?\""
+
+[quickstart]
+image = "mcr.microsoft.com/dotnet/sdk:10.0"
