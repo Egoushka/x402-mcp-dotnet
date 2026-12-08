@@ -46,6 +46,11 @@ Until the first release, reference the project from a clone:
 dotnet add reference x402-mcp-dotnet/src/X402.Mcp/X402.Mcp.csproj
 ```
 
+From the first release on, install with `dotnet add package Egoushka.X402.Mcp`. First run, with no wallet and no network:
+[examples/hello/Program.cs](examples/hello/Program.cs) starts a paid tool and a client in one process and prints the
+price the server asks for. There is no `doctor` command (it is a library); for a bug report, include the output of
+`dotnet list package | grep Egoushka.X402.Mcp`.
+
 Server:
 
 ```csharp
