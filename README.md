@@ -38,6 +38,8 @@ git clone https://github.com/Egoushka/x402-mcp-dotnet && cd x402-mcp-dotnet
 dotnet test
 ```
 
+Dev builds skip the Roslyn analyzers when `DOTNET_FAST_COMPILE=1` (the devbox `dotnet` shim sets it outside CI); `DOTNET_FAST_COMPILE=0 dotnet build` runs them locally. CI always runs them.
+
 ### Use it in your project
 
 Until the first release, reference the project from a clone:
