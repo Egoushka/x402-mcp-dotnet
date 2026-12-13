@@ -158,3 +158,7 @@ The project page: <https://hrabovskyi.online/projects/x402-mcp-dotnet/>.
 ## Licence
 
 [MIT](LICENSE). Made by [Yehor Hrabovskyi](https://hrabovskyi.online).
+
+## Landing
+
+The maintainer lands changes directly on `main` through a local landing service (merge, test once, then push to GitHub) instead of a pull request; anything touching workflow files, secrets policy or CI guards still goes as a PR. The check is `dotnet test` on the test projects a change affects. A push to `main` runs only `readme.yml`; `ci.yml` is pull-request-only and the NuGet package is published by a `v*` tag, as before. Outside contributors keep using pull requests, which run `ci.yml`.
