@@ -15,4 +15,4 @@ cmd = "dotnet run --project samples/PaidMcpServer --urls http://localhost:5000 -
 cmd = "X402_PRIVATE_KEY=0x$(openssl rand -hex 32) dotnet run --project samples/PayingAgent -- http://localhost:5000/mcp USD; echo \"exit $?\""
 
 [quickstart]
-image = "mcr.microsoft.com/dotnet/sdk:11.0"
+image = "mcr.microsoft.com/dotnet/sdk:10.0"
