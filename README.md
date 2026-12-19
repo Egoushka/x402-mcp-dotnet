@@ -44,13 +44,7 @@ dotnet test
 
 This runs the automated tests: a real MCP client and server in one process, a real EVM key signing each payment, and a fake facilitator. It needs no wallet, no funds, and no network (fixture: `tests/X402.Mcp.Tests/McpServerFixture.cs`).
 
-For a no-network demo that shows the price a paid tool asks for, run:
-
-```sh
-dotnet run --project examples/hello/Program.cs
-```
-
-Expected shape of output (source: `examples/hello/Program.cs`):
+For a no-network walkthrough that shows the price a paid tool asks for, read [`examples/hello/Program.cs`](examples/hello/Program.cs). Expected shape of output (source: `examples/hello/Program.cs`):
 
 ```text
 paid tool answered without payment: IsError=True
@@ -61,7 +55,7 @@ paid tool answered without payment: IsError=True
 
 Until the first NuGet release, reference the project from a clone:
 
-```sh
+```text
 dotnet add reference path/to/x402-mcp-dotnet/src/X402.Mcp/X402.Mcp.csproj
 ```
 
