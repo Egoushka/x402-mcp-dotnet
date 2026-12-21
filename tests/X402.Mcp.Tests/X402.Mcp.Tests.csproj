@@ -17,6 +17,11 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/X402.Mcp/X402.Mcp.csproj" />
+    <ProjectReference Include="../../samples/SetupPackServer/SetupPackServer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="../../packs/x402-mcp-setup.md" Link="packs/x402-mcp-setup.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

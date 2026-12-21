@@ -481,5 +481,11 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
+# Local sample SQLite receipt databases
+data/
+*.db
+*.db-shm
+*.db-wal
+
 # Claude Code local state
 .claude/

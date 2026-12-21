@@ -91,26 +91,57 @@ internal sealed class X402ToolPaymentProcessor(
         }
 
         SettlementResponse? settlement;
+        var settlementException = false;
         try
         {
             settlement = await facilitator.SettleAsync(payload, requirement, cancellationToken: cancellationToken);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             logger.LogWarning(ex, "x402 settlement threw for tool {Tool}", toolName);
             settlement = null;
+            settlementException = true;
         }
 
         // The tool already ran, but its output is only released once the payment has settled.
         if (settlement is not { Success: true })
         {
-            logger.LogWarning("x402 settlement failed for tool {Tool}: {Reason}", toolName, settlement?.ErrorReason);
-            return PaymentRequired(resource, requirement, "Settlement failed" + (settlement?.ErrorReason is { } reason ? $": {reason}" : ""));
+            var reason = settlementException ? "settlement_exception" : settlement?.ErrorReason ?? "settlement_failed";
+            logger.LogWarning("x402 settlement failed for tool {Tool}: {Reason}", toolName, reason);
+            await NotifySettlementAsync(Record(toolName, requirement, success: false, errorReason: reason));
+            return PaymentRequired(resource, requirement, "Settlement failed" + (settlement?.ErrorReason is { } error ? $": {error}" : ""));
         }
 
         logger.LogInformation("x402 payment settled for tool {Tool}: {Transaction} from {Payer}", toolName, settlement.Transaction, settlement.Payer);
+        await NotifySettlementAsync(Record(toolName, requirement, success: true, transaction: settlement.Transaction, payer: settlement.Payer));
         result.SetPaymentSettlement(settlement);
         return result;
+    }
+
+    private static X402SettlementRecord Record(
+        string toolName,
+        PaymentRequirements requirement,
+        bool success,
+        string? transaction = null,
+        string? payer = null,
+        string? errorReason = null) =>
+        new(toolName, requirement.Amount, requirement.Asset, requirement.Network, requirement.PayTo, success, transaction, payer, errorReason);
+
+    private async ValueTask NotifySettlementAsync(X402SettlementRecord record)
+    {
+        if (_options.OnSettlement is not { } onSettlement)
+        {
+            return;
+        }
+
+        try
+        {
+            await onSettlement(record, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "x402 settlement hook failed for tool {Tool}", record.Tool);
+        }
     }
 
     private PaymentRequirements BuildRequirement(PaidToolAttribute price, string toolName)
