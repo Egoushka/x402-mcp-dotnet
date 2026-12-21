@@ -32,7 +32,7 @@ public x402.org testnet facilitator refuses it for lack of funds, and the paid t
 
 ## Quickstart
 
-Requires the .NET SDK `10.0.100` or newer (`global.json` pins `10.0.100`, roll-forward to latest feature band; library target: `net10.0`, source: `global.json`, `Directory.Build.props`).
+Requires the .NET SDK `10.0.405` (`global.json` pins `10.0.405`, roll-forward `latestFeature`; library target: `net10.0`, source: `global.json`, `Directory.Build.props`).
 
 The package (`Egoushka.X402.Mcp`, version `0.1.0`, source: `src/X402.Mcp/X402.Mcp.csproj`) is not published to NuGet yet. Clone the repo to run locally:
 
@@ -85,6 +85,10 @@ var receipt = result.GetPaymentSettlement(); // transaction hash, payer, network
 
 For a real testnet call (needs a Base Sepolia test key with test USDC and a receiving address), see [Run the samples](docs/how-to/run-the-samples.md).
 
+## Free setup pack and sample server
+
+The free, MIT-licensed [`packs/x402-mcp-setup.md`](packs/x402-mcp-setup.md) is a short, pinned setup pack for .NET server and agent authors, with commands, checks, sources and known limits. `samples/SetupPackServer` serves `pack_list` and `pack_search` as free MCP tools and `pack_compose` as one Base Sepolia testnet paid tool (`1000` atomic USDC = 0.001 USDC per slice); `samples/SetupPackAgent` calls `pack_compose` with a funded test key. The server records settlement metadata in SQLite through `X402McpOptions.OnSettlement`; no prompts, tool arguments or payment payloads are stored.
+
 ## What it does
 
 - **Paid tools with one attribute.** `[PaidTool("1000")]` on a tool charges 0.001 USDC per call; tools without it
@@ -104,16 +108,16 @@ client and the EVM wallet.
 
 | Claim | Source | Checked | Status |
 |---|---|---|---|
-| 21 automated tests cover paid, free, refused, failed-tool, and spend-cap paths | `grep -c "^\s*\[Fact\]\|\[Theory\]" tests/X402.Mcp.Tests/PaidToolTests.cs tests/X402.Mcp.Tests/SpendLimitTests.cs` (result: `21`) | 2026-12-19 | reproduced (count only) |
-| Tests run in process with a fake facilitator (no wallet/funds/network) | `tests/X402.Mcp.Tests/McpServerFixture.cs`, `tests/X402.Mcp.Tests/Fakes.cs` | 2026-12-19 | code inspected; `dotnet test` not executed in this environment (no .NET SDK available) |
-| Library target is `net10.0`; SDK pinned to `10.0.100` with `latestFeature` roll-forward | `Directory.Build.props`, `global.json` | 2026-12-19 | reproduced from files |
+| 30 automated test methods (32 cases) cover paid, free, refused, failed-tool, spend-cap, settlement hooks and the setup pack sample | `grep -c "^\s*\[Fact\]\|\[Theory\]" tests/X402.Mcp.Tests/PaidToolTests.cs tests/X402.Mcp.Tests/SpendLimitTests.cs tests/X402.Mcp.Tests/SetupPackTests.cs` (result: `30`) | 2026-12-21 | reproduced (count only) |
+| Tests run in process with a fake facilitator (no wallet/funds/network) | `dotnet test` in a copied worktree on SDK `10.0.404` | 2026-12-21 | 32 passed, 0 failed, 0 skipped |
+| Library target is `net10.0`; SDK pinned to `10.0.405` with `latestFeature` roll-forward | `Directory.Build.props`, `global.json` | 2026-12-19 | reproduced from files |
 | Package id `Egoushka.X402.Mcp`, version `0.1.0`, not on NuGet | `src/X402.Mcp/X402.Mcp.csproj` | 2026-12-19 | reproduced from file |
 
 More detail: [docs/claims.md](docs/claims.md).
 
 Not measured:
-- `dotnet test` pass on a clean machine in this rewrite pass (no .NET SDK in the editing environment). Measure with: `dotnet test`.
-- End-to-end settlement on a real testnet facilitator. Measure with: run `samples/PaidMcpServer` + `samples/PayingAgent` against the public x402.org facilitator with a funded Base Sepolia test key; record the transaction hash.
+- `dotnet test` pass with the pinned `10.0.405` SDK on a clean machine. Measure with: `dotnet test` (local worktree copy on SDK `10.0.404`: 32 passed on 2026-12-21).
+- End-to-end settlement on a real testnet facilitator. Measure with: run `samples/SetupPackServer` + `samples/SetupPackAgent` (or `samples/PaidMcpServer` + `samples/PayingAgent`) against the public x402.org facilitator with a funded Base Sepolia test key; record the transaction hash.
 - Mainnet settlement. Not done. Measure with the same flow on a mainnet facilitator with real USDC.
 - Performance/latency overhead of payment checks. Measure with a fixed-iteration benchmark comparing a paid and a free tool call.
 - Compatibility with specific MCP hosts as payers. The library provides agent-side payment code (`CallPaidToolAsync`), not MCP-host integration.

@@ -5,7 +5,7 @@ order: 3
 section: "Reference"
 ---
 
-This page lists every setting the library reads. There are no environment variables or config files in the library itself: you set options in code. The two samples read a few settings from configuration and the environment; they are listed at the end.
+This page lists every setting the library reads. There are no environment variables or config files in the library itself: you set options in code. The sample projects read a few settings from configuration and the environment; they are listed at the end.
 
 ## Server options
 
@@ -17,6 +17,7 @@ This page lists every setting the library reads. There are no environment variab
 | `Asset` | `X402McpOptions.BaseSepoliaUsdc` (`0x036CbD53842c5426634e7929541eC2318f3dCF7e`) | Token contract address. The default is USDC on Base Sepolia, the x402 testnet. |
 | `Network` | from the asset's known network | CAIP-2 network id, for example `eip155:84532`. |
 | `MaxTimeoutSeconds` | `60` | How long a signed authorization may take to arrive. |
+| `OnSettlement` | none | Optional `Func<X402SettlementRecord, CancellationToken, ValueTask>` receipt hook called with settlement metadata only. |
 
 The server needs a facilitator client. Register one with `builder.Services.WithHttpFacilitator("https://x402.org/facilitator/")`. That URL is the testnet facilitator; keep the trailing slash, or the HTTP client drops the last path segment.
 
@@ -29,7 +30,7 @@ The attribute goes on a tool method or on a whole tool class. The constructor ar
 | `Amount` (constructor) | Price per call in atomic units of the asset. `"10000"` is 0.01 USDC, because USDC has 6 decimals. |
 | `Asset` | Token contract address. |
 | `PayTo` | Address that receives the payment. |
-| `Network` | CAIP-2 network id, for example `eip155:8453`. Defaults to the asset's known network. |
+| `Network` | CAIP-2 network id, for example `eip155:84532`. Defaults to the asset's known network. |
 | `Description` | What the payer is buying. Defaults to the tool's own description, then to the tool name. |
 
 Example with a per-tool recipient:
@@ -101,5 +102,12 @@ Four rules to know:
 | `samples/PayingAgent` | `X402_PRIVATE_KEY` (environment) | none, required | A Base Sepolia test key holding test USDC. |
 | `samples/PayingAgent` | first argument | `http://localhost:5000/mcp` | MCP server URL. |
 | `samples/PayingAgent` | second argument | `USD` | Currency code passed to `nbu_rate`. |
+| `samples/SetupPackServer` | `X402:PayTo` (or env `X402__PayTo`) | none, required | Receiving address; blank values are rejected. Asset and network are pinned to Base Sepolia USDC. |
+| `samples/SetupPackServer` | `X402:FacilitatorUrl` | `https://x402.org/facilitator/` | Absolute https facilitator URL. Keep the trailing slash. |
+| `samples/SetupPackServer` | `X402:PackPath` | `packs/x402-mcp-setup.md` beside the binary | Setup pack Markdown file. |
+| `samples/SetupPackServer` | `X402:ReceiptsPath` | `data/receipts.db` | SQLite file for settlement metadata only. |
+| `samples/SetupPackAgent` | `X402_PRIVATE_KEY` (environment) | none, required | A Base Sepolia test key holding test USDC. |
+| `samples/SetupPackAgent` | first argument | `http://localhost:5000/mcp` | MCP server URL. |
+| `samples/SetupPackAgent` | second argument | `dotnet-server` | Pack slice passed to `pack_compose`. |
 
-The sample agent caps itself at 0.01 USDC per call through the wallet allowance. Source: [the server sample](../../samples/PaidMcpServer/Program.cs) and [the agent sample](../../samples/PayingAgent/Program.cs).
+The sample agents cap themselves at 0.01 USDC per call through the wallet allowance. Sources: [the server sample](../../samples/PaidMcpServer/Program.cs), [the agent sample](../../samples/PayingAgent/Program.cs), [the setup pack server](../../samples/SetupPackServer/Program.cs) and [the setup pack agent](../../samples/SetupPackAgent/Program.cs).

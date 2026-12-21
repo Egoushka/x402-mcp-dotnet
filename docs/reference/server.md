@@ -29,7 +29,7 @@ Goes on a tool method or on a whole tool class. Unset properties fall back to `X
 | `Amount` (constructor) | Price per call in atomic units of the asset; `"10000"` is 0.01 USDC. |
 | `Asset` | Token contract address. |
 | `PayTo` | Address that receives the payment. |
-| `Network` | CAIP-2 network id, for example `eip155:8453`. Defaults to the asset's known network. |
+| `Network` | CAIP-2 network id, for example `eip155:84532`. Defaults to the asset's known network. |
 | `Description` | What the payer is buying. Defaults to the tool's own description. |
 
 ## `X402McpOptions`
@@ -40,3 +40,8 @@ Goes on a tool method or on a whole tool class. Unset properties fall back to `X
 | `Asset` | `X402McpOptions.BaseSepoliaUsdc`, USDC on Base Sepolia (the x402 testnet) |
 | `Network` | from the asset's known network |
 | `MaxTimeoutSeconds` | 60: how long a signed authorization may take to arrive |
+| `OnSettlement` | none: optional `Func<X402SettlementRecord, CancellationToken, ValueTask>` receipt hook |
+
+## `OnSettlement`
+
+Called after the facilitator settles, declines settlement, or throws during settlement while the request is not cancelled. The record contains the tool name, price, asset, network, receiving address, success flag, and on success the transaction hash and payer; on failure it carries the facilitator error, `settlement_failed` when a decline has no reason, or `settlement_exception` for a thrown/timeout failure. The hook never receives tool arguments, prompts or the payment payload. A hook exception is logged and does not change the tool result or settlement response. `samples/SetupPackServer/ReceiptStore.cs` shows a SQLite implementation.

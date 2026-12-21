@@ -20,6 +20,8 @@ public sealed class McpServerFixture : IAsyncDisposable
 
     public FakeFacilitator Facilitator { get; } = new();
     public ToolCalls ToolCalls { get; } = new();
+    public List<X402SettlementRecord> Settlements { get; } = [];
+    public Func<X402SettlementRecord, CancellationToken, ValueTask>? AfterSettlement { get; set; }
 
     public McpServerFixture()
     {
@@ -30,7 +32,15 @@ public sealed class McpServerFixture : IAsyncDisposable
         services.AddMcpServer()
             .WithStreamServerTransport(_clientToServer.Reader.AsStream(), _serverToClient.Writer.AsStream())
             .WithTools<TestTools>()
-            .WithX402Payments(o => o.PayTo = PayTo);
+            .WithX402Payments(o =>
+            {
+                o.PayTo = PayTo;
+                o.OnSettlement = (record, ct) =>
+                {
+                    Settlements.Add(record);
+                    return AfterSettlement?.Invoke(record, ct) ?? ValueTask.CompletedTask;
+                };
+            });
 
         _services = services.BuildServiceProvider(validateScopes: true);
         _serverTask = _services.GetRequiredService<McpServer>().RunAsync(_cts.Token);

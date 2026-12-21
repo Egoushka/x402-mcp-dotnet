@@ -78,7 +78,7 @@ A caller reached a paid tool, and neither `X402McpOptions.PayTo` nor the tool's 
 
 ## Paid tool 'nbu_rate' has no network: asset ... is unknown, so set a Network explicitly.
 
-The asset address is not one the package knows, and no network is set. Fix: set `Network` (a CAIP-2 id such as `eip155:8453`) on `X402McpOptions` or on the `[PaidTool]`.
+The asset address is not one the package knows, and no network is set. Fix: set `Network` (a CAIP-2 id such as `eip155:84532`) on `X402McpOptions` or on the `[PaidTool]`.
 
 ## The facilitator URL has no trailing slash
 

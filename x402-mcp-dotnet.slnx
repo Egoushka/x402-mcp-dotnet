@@ -2,6 +2,8 @@
   <Folder Name="/samples/">
     <Project Path="samples/PaidMcpServer/PaidMcpServer.csproj" />
     <Project Path="samples/PayingAgent/PayingAgent.csproj" />
+    <Project Path="samples/SetupPackServer/SetupPackServer.csproj" />
+    <Project Path="samples/SetupPackAgent/SetupPackAgent.csproj" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/X402.Mcp/X402.Mcp.csproj" />

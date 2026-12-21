@@ -17,7 +17,7 @@ public sealed class PaidToolAttribute(string amount) : Attribute
     /// <summary>Address that receives the payment. Defaults to <see cref="X402McpOptions.PayTo"/>.</summary>
     public string? PayTo { get; set; }
 
-    /// <summary>CAIP-2 network id, e.g. "eip155:8453". Defaults to the asset's known network.</summary>
+    /// <summary>CAIP-2 network id, e.g. "eip155:84532". Defaults to the asset's known network.</summary>
     public string? Network { get; set; }
 
     /// <summary>What the payer is buying. Defaults to the tool's own description.</summary>

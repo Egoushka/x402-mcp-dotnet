@@ -9,7 +9,7 @@ This page takes you from nothing to a paid tool that asks for payment, then to a
 
 ## Prerequisites
 
-- The .NET SDK `10.0.100` or newer. The repo's `global.json` pins `10.0.100` and rolls forward to a later feature band. The library targets `net10.0`.
+- The .NET SDK `10.0.405` or newer in the `10.0` feature band. The repo's `global.json` pins `10.0.405` and rolls forward to a later feature band (`latestFeature`). The library targets `net10.0`.
 - `git`.
 - For the paid call at the end: a Base Sepolia test key, funded with test USDC from [faucet.circle.com](https://faucet.circle.com). Use a throwaway key that holds only test funds.
 

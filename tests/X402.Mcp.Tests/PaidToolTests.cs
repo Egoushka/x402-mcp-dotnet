@@ -84,6 +84,17 @@ public sealed class PaidToolTests : IAsyncLifetime
         Assert.Equal("0xfeedface", settlement.Transaction);
         Assert.Equal(_wallet.OwnerAddress, settlement.Payer, ignoreCase: true);
 
+        var receipt = Assert.Single(_server.Settlements);
+        Assert.Equal("forecast", receipt.Tool);
+        Assert.Equal("10000", receipt.Amount);
+        Assert.Equal(X402McpOptions.BaseSepoliaUsdc, receipt.Asset);
+        Assert.Equal(BaseSepolia, receipt.Network);
+        Assert.Equal(McpServerFixture.PayTo, receipt.PayTo);
+        Assert.True(receipt.Success);
+        Assert.Equal(settlement.Transaction, receipt.Transaction);
+        Assert.Equal(settlement.Payer, receipt.Payer);
+        Assert.Null(receipt.ErrorReason);
+
         var paid = Assert.Single(_server.Facilitator.Settled);
         Assert.Equal("10000", paid.Payload.Authorization.Value);
         Assert.Equal(McpServerFixture.PayTo, paid.Payload.Authorization.To, ignoreCase: true);
@@ -128,6 +139,7 @@ public sealed class PaidToolTests : IAsyncLifetime
         Assert.Equal(1, _server.ToolCalls.Count);
         Assert.Single(_server.Facilitator.Verified);
         Assert.Empty(_server.Facilitator.Settled);
+        Assert.Empty(_server.Settlements);
     }
 
     [Fact]
@@ -140,6 +152,70 @@ public sealed class PaidToolTests : IAsyncLifetime
         Assert.Equal("Settlement failed: nonce_already_used", result.GetPaymentRequired()?.Error);
         Assert.DoesNotContain(result.Content, c => c is TextContentBlock { Text: "Sunny in Kyiv" });
         Assert.Null(result.GetPaymentSettlement());
+
+        var receipt = Assert.Single(_server.Settlements);
+        Assert.Equal("forecast", receipt.Tool);
+        Assert.False(receipt.Success);
+        Assert.Null(receipt.Transaction);
+        Assert.Null(receipt.Payer);
+        Assert.Equal("nonce_already_used", receipt.ErrorReason);
+    }
+
+    [Fact]
+    public async Task Settlement_exception_records_failure_and_withholds_output()
+    {
+        _server.Facilitator.Settle = (_, _) => throw new HttpRequestException("facilitator unavailable");
+
+        var result = await _client.CallPaidToolAsync("forecast", Kyiv, _wallet, Ct);
+
+        Assert.Equal("Settlement failed", result.GetPaymentRequired()?.Error);
+        Assert.DoesNotContain(result.Content, c => c is TextContentBlock { Text: "Sunny in Kyiv" });
+        var receipt = Assert.Single(_server.Settlements);
+        Assert.False(receipt.Success);
+        Assert.Equal("settlement_exception", receipt.ErrorReason);
+        Assert.Null(receipt.Transaction);
+    }
+
+    [Fact]
+    public async Task Settlement_timeout_records_failure_and_withholds_output()
+    {
+        _server.Facilitator.Settle = (_, _) => throw new TaskCanceledException("facilitator timed out");
+
+        var result = await _client.CallPaidToolAsync("forecast", Kyiv, _wallet, Ct);
+
+        Assert.Equal("Settlement failed", result.GetPaymentRequired()?.Error);
+        Assert.DoesNotContain(result.Content, c => c is TextContentBlock { Text: "Sunny in Kyiv" });
+        Assert.Null(result.GetPaymentSettlement());
+        var receipt = Assert.Single(_server.Settlements);
+        Assert.False(receipt.Success);
+        Assert.Equal("settlement_exception", receipt.ErrorReason);
+        Assert.Null(receipt.Transaction);
+    }
+
+    [Fact]
+    public async Task Settlement_failure_without_reason_records_settlement_failed()
+    {
+        _server.Facilitator.Settle = (_, _) => new SettlementResponse { Success = false, ErrorReason = null };
+
+        var result = await _client.CallPaidToolAsync("forecast", Kyiv, _wallet, Ct);
+
+        Assert.Equal("Settlement failed", result.GetPaymentRequired()?.Error);
+        var receipt = Assert.Single(_server.Settlements);
+        Assert.False(receipt.Success);
+        Assert.Equal("settlement_failed", receipt.ErrorReason);
+    }
+
+    [Fact]
+    public async Task Settlement_hook_failure_does_not_hide_paid_result()
+    {
+        _server.AfterSettlement = (_, _) => throw new InvalidOperationException("receipt store unavailable");
+
+        var result = await _client.CallPaidToolAsync("forecast", Kyiv, _wallet, Ct);
+
+        Assert.NotEqual(true, result.IsError);
+        Assert.Equal("Sunny in Kyiv", Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text);
+        Assert.NotNull(result.GetPaymentSettlement());
+        Assert.Single(_server.Settlements);
     }
 
     [Fact]
