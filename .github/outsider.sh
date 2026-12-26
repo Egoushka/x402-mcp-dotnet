@@ -30,8 +30,13 @@ release_json="$work/release.json"
 status="$(curl -sSL ${auth[@]+"${auth[@]}"} -H "Accept: application/vnd.github+json" -o "$release_json" -w '%{http_code}' \
   "https://api.github.com/repos/${repo}/releases?per_page=1")" || fail "cannot reach the GitHub releases API"
 [ "$status" = "200" ] || fail "the GitHub releases API answered ${status} for ${repo}"
+# Skip only on a positive answer of zero releases: HTTP 200 with an empty list. Every other answer fails.
+if [ "$(tr -d '[:space:]' <"$release_json")" = "[]" ]; then
+  echo "OUTSIDER-SKIP: ${repo} has no published release yet; nothing to install"
+  exit 0
+fi
 tag="$(grep -m1 '"tag_name"' "$release_json" | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/' || true)"
-[ -n "$tag" ] || fail "no published release for ${repo}; nothing to install"
+[ -n "$tag" ] || fail "the GitHub releases API answered 200 for ${repo}, but no release tag could be read"
 version="${tag#v}"
 echo "latest release: ${tag}"
 
