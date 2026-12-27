@@ -1,11 +1,8 @@
-# Calls the reusable in Egoushka/ci (docs/contract.md).
+# Calls the reusable in Egoushka/ci (docs/contract.md). It checks the owner's pull requests too: agents open them.
 name: agent-checks
-on:
-  pull_request:
+on: pull_request
 permissions:
   contents: read
 jobs:
   agent-checks:
     uses: Egoushka/ci/.github/workflows/agent-checks.yml@v1
-    with:
-      skip-owner-prs: true
