@@ -1,6 +1,7 @@
-# README system (Egoushka/ci readme-kit): the banner, the promise line and the demo are drawn from this file.
+# README system (Egoushka/ci readme-kit): the welcome picture's text, the promise line and the demo come from this file.
 name = "x402-mcp-dotnet"
-promise = "Paid MCP tools for .NET: mark a tool [PaidTool] and an AI agent pays for each call in USDC before it runs."
+promise = "Charge for a tool on your .NET MCP server, one call at a time, and let an agent pay for it within a budget."
+welcome = "A vending machine for tools. An agent asks, the machine asks for a tenth of a cent, the agent pays and the tool runs, with a receipt. If the tool fails, nothing is taken. Play money only: it works on a test network."
 kind = "library"
 tags = ["C# / .NET 10", "MCP", "x402", "USDC"]
 

@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
-  <img alt="x402-mcp-dotnet: Paid MCP tools for .NET: mark a tool [PaidTool] and an AI agent pays for each call in USDC before it runs." src=".github/readme/banner-light.svg" width="100%">
+  <source media="(max-width: 600px)" srcset=".github/readme/welcome-phone.svg">
+  <img alt="A vending machine for tools. An agent asks, the machine asks for a tenth of a cent, the agent pays and the tool runs, with a receipt. If the tool fails, nothing is taken. Play money only: it works on a test network." src=".github/readme/welcome.svg" width="100%">
 </picture>
 
 <p>
@@ -8,58 +8,55 @@
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-5f5a51"></a>
 </p>
 
-Paid MCP tools for .NET: mark a tool [PaidTool] and an AI agent pays for each call in USDC before it runs.
+Charge for a tool on your .NET MCP server, one call at a time, and let an agent pay for it within a budget.
 
-<!-- readme:status:start -->
-**Active**. I work on it this month.
-<!-- readme:status:end -->
+**Status:** preview, for the Base Sepolia test network. Not on NuGet yet; use it from a clone.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/demo-dark.svg">
-  <img alt="Terminal recording: the sample server and agent against the public x402.org testnet facilitator" src=".github/readme/demo-light.svg">
-</picture>
+## What you can sell, and what an agent can buy
 
-<sub>Recorded by readme-kit from the two <a href="samples">samples</a>: a fresh, empty test wallet signs a payment, the
-public x402.org testnet facilitator refuses it for lack of funds, and the paid tool does not run.</sub>
+- **Put a price on one tool.** Add `[PaidTool("1000")]` to a method of your .NET MCP server and it costs 0.001 USDC per call. The tools next to it stay free. Buyers need no account and no API key from you.
+- **Sell things too small for a subscription.** One exchange rate, one page of a guide, one report. The [setup pack server](samples/SetupPackServer) sells a document by the section and keeps the receipts in SQLite.
+- **Let an agent pay without handing it your wallet.** Set the most it may spend per call, per day and per server. A payment over the limit is refused before anything is signed.
+- **Charge only for work that was done.** If the tool fails, the payment is not collected.
+- **Give each customer or tool its own terms.** Price, coin, receiving address and network can differ per tool, and `OnSettlement` runs your own code after each payment.
 
-## Who uses it
+## An agent with a budget
 
-| Person | Job | Where to start |
-|---|---|---|
-| .NET MCP server author | Charge per call for a tool without accounts or API keys | Add `[PaidTool("1000")]` and `.WithX402Payments(...)` ([server reference](docs/reference/server.md)) |
-| .NET agent author | Pay for an MCP tool call only when asked, within spend limits | `CallPaidToolAsync(...)` with an `EVMWallet` and optional `X402SpendLimiter` ([client reference](docs/reference/client.md)) |
-| Evaluator | See the price-demand flow locally with no wallet, funds, or network | Run the in-process hello example or the tests ([quickstart](#start-in-minutes)) |
+[samples/BudgetedAgent](samples/BudgetedAgent/Program.cs) runs a server and an agent in one process. The agent may spend 0.001 USDC per call and 0.003 per day. It needs no wallet, no coins and no network: the signatures and price checks are real, and a small local class stands in for the service that moves the money.
+
+```sh
+dotnet run --project samples/BudgetedAgent
+```
+
+```
+forecast Lviv: sun in Lviv, money taken: yes
+broken Kyiv: failed, money taken: no
+forecast Odesa: sun in Odesa, money taken: yes
+forecast Poltava: not paid, Payment of 1000 would take today's spend from 3000 over the per-day cap of 3000.
+storm_report Lviv: not paid, Payment of 5000 is over the per-call cap of 1000.
+payments settled: 2, counted against the budget: 3000 of 3000
+```
+
+The failed call took no money but still counts against the day, because the agent had signed for it. The limit errs on the careful side.
 
 ## Quickstart
 
-Requires the .NET SDK `10.0.405` (`global.json` pins `10.0.405`, roll-forward `latestFeature`; library target: `net10.0`, source: `global.json`, `Directory.Build.props`).
-
-The package (`Egoushka.X402.Mcp`, version `0.1.0`, source: `src/X402.Mcp/X402.Mcp.csproj`) is not published to NuGet yet. Clone the repo to run locally:
+You need git and the .NET 10 SDK (10.0.405 or a later 10.0 version).
 
 ```sh
 git clone https://github.com/Egoushka/x402-mcp-dotnet
 cd x402-mcp-dotnet
+dotnet run --project samples/BudgetedAgent
 dotnet test
 ```
 
-This runs the automated tests: a real MCP client and server in one process, a real EVM key signing each payment, and a fake facilitator. It needs no wallet, no funds, and no network (fixture: `tests/X402.Mcp.Tests/McpServerFixture.cs`).
-
-For a no-network walkthrough that shows the price a paid tool asks for, read [`examples/hello/Program.cs`](examples/hello/Program.cs). Expected shape of output (source: `examples/hello/Program.cs`):
-
-```text
-paid tool answered without payment: IsError=True
-{"x402Version":2,"error":"Payment required to access this resource", ...}
-```
-
-### Use it in your own project
-
-Until the first NuGet release, reference the project from a clone:
+### Add it to your project
 
 ```text
 dotnet add reference path/to/x402-mcp-dotnet/src/X402.Mcp/X402.Mcp.csproj
 ```
 
-Server (minimal):
+The server, with your receiving address in place of `0xYourAddress`:
 
 ```csharp
 builder.Services.WithHttpFacilitator("https://x402.org/facilitator/");
@@ -71,66 +68,32 @@ builder.Services.AddMcpServer()
 [McpServerToolType]
 public sealed class RateTools
 {
-    [McpServerTool(Name = "nbu_rate"), PaidTool("1000")] // 1000 atomic units = 0.001 USDC (USDC has 6 decimals)
+    [McpServerTool(Name = "nbu_rate"), PaidTool("1000")] // 0.001 USDC: the coin has 6 decimals
     public static Task<string> NbuRate(string currency) => ...;
 }
 ```
 
-Agent (pays only when the server asks):
+The agent, with a budget:
 
 ```csharp
-var result = await mcpClient.CallPaidToolAsync("nbu_rate", args, wallet);
-var receipt = result.GetPaymentSettlement(); // transaction hash, payer, network
+var budget = new X402SpendLimiter(new X402SpendLimits { PerCall = 1_000, PerDay = 50_000 });
+var result = await mcpClient.CallPaidToolAsync("nbu_rate", args, wallet, budget, "rates");
+var receipt = result.GetPaymentSettlement(); // transaction, payer, network
 ```
 
-For a real testnet call (needs a Base Sepolia test key with test USDC and a receiving address), see [Run the samples](docs/how-to/run-the-samples.md).
+To see it talk to the public test service, follow [Run the samples](docs/how-to/run-the-samples.md).
 
-## Free setup pack and sample server
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/demo-dark.svg">
+  <img alt="Terminal recording: the sample server and agent against the public x402.org testnet facilitator" src=".github/readme/demo-light.svg">
+</picture>
 
-The free, MIT-licensed [`packs/x402-mcp-setup.md`](packs/x402-mcp-setup.md) is a short, pinned setup pack for .NET server and agent authors, with commands, checks, sources and known limits. `samples/SetupPackServer` serves `pack_list` and `pack_search` as free MCP tools and `pack_compose` as one Base Sepolia testnet paid tool (`1000` atomic USDC = 0.001 USDC per slice); `samples/SetupPackAgent` calls `pack_compose` with a funded test key. The server records settlement metadata in SQLite through `X402McpOptions.OnSettlement`; no prompts, tool arguments or payment payloads are stored.
+<sub>Recorded by readme-kit from the two <a href="samples">samples</a>: a fresh, empty test wallet signs a payment, the
+public x402.org testnet facilitator refuses it for lack of funds, and the paid tool does not run.</sub>
 
 ## What it does
 
-- **Paid tools with one attribute.** `[PaidTool("1000")]` on a tool charges 0.001 USDC per call; tools without it
-  stay free. Price, asset, recipient and network can be set per tool.
-- **A paying client.** `CallPaidToolAsync` pays only when the server asks, and only within the wallet's allowances.
-  Pass an `X402SpendLimiter` for per-call, per-day and per-server caps.
-- **No charge for failed work.** If the tool throws or returns an error, nothing is settled.
-- **No keys on the server.** The payer signs; a facilitator (an x402 service that checks and submits payments)
-  moves the USDC on chain.
-
-It implements the [x402 v2 MCP transport](https://github.com/coinbase/x402/blob/main/specs/transports-v2/mcp.md)
-for the official [ModelContextProtocol C# SDK](https://github.com/modelcontextprotocol/csharp-sdk), on top of
-[michielpost/x402-dotnet](https://github.com/michielpost/x402-dotnet) for the protocol types, the facilitator
-client and the EVM wallet.
-
-## Measured
-
-| Claim | Source | Checked | Status |
-|---|---|---|---|
-| 30 automated test methods (32 cases) cover paid, free, refused, failed-tool, spend-cap, settlement hooks and the setup pack sample | `grep -c "^\s*\[Fact\]\|\[Theory\]" tests/X402.Mcp.Tests/PaidToolTests.cs tests/X402.Mcp.Tests/SpendLimitTests.cs tests/X402.Mcp.Tests/SetupPackTests.cs` (result: `30`) | 2026-12-21 | reproduced (count only) |
-| Tests run in process with a fake facilitator (no wallet/funds/network) | `dotnet test` in a copied worktree on SDK `10.0.404` | 2026-12-21 | 32 passed, 0 failed, 0 skipped |
-| Library target is `net10.0`; SDK pinned to `10.0.405` with `latestFeature` roll-forward | `Directory.Build.props`, `global.json` | 2026-12-19 | reproduced from files |
-| Package id `Egoushka.X402.Mcp`, version `0.1.0`, not on NuGet | `src/X402.Mcp/X402.Mcp.csproj` | 2026-12-19 | reproduced from file |
-
-More detail: [docs/claims.md](docs/claims.md).
-
-Not measured:
-- `dotnet test` pass with the pinned `10.0.405` SDK on a clean machine. Measure with: `dotnet test` (local worktree copy on SDK `10.0.404`: 32 passed on 2026-12-21).
-- End-to-end settlement on a real testnet facilitator. Measure with: run `samples/SetupPackServer` + `samples/SetupPackAgent` (or `samples/PaidMcpServer` + `samples/PayingAgent`) against the public x402.org facilitator with a funded Base Sepolia test key; record the transaction hash.
-- Mainnet settlement. Not done. Measure with the same flow on a mainnet facilitator with real USDC.
-- Performance/latency overhead of payment checks. Measure with a fixed-iteration benchmark comparing a paid and a free tool call.
-- Compatibility with specific MCP hosts as payers. The library provides agent-side payment code (`CallPaidToolAsync`), not MCP-host integration.
-
-## What it does not do
-
-- Only the `exact` payment scheme is implemented (fixed price per call). The `upto` scheme (charge by usage) is not implemented (tracked: [issue 9](https://github.com/Egoushka/x402-mcp-dotnet/issues/9)).
-- No mainnet run has been recorded. The code has been tested against the public x402.org testnet facilitator up to verification, and end to end against a fake facilitator (source: `docs/guide/how-it-works.md`, `docs/explanation/payment-checks.md`).
-- MCP hosts do not pay on their own. The paying side is agent code that calls `CallPaidToolAsync`.
-- A tool runs before settlement. If two calls race with the same signed payment, both can run, but only the first settles and gets the output (source: `docs/explanation/payment-checks.md`).
-- Client spend caps are in memory and count payments signed, not settled; they reset when the process restarts (source: `docs/reference/client.md`).
-
-## How it works
+x402 is an open way to pay inside a web request, named after HTTP status 402, "Payment Required". This library brings it to MCP, the protocol agents use to call tools.
 
 ```mermaid
 sequenceDiagram
@@ -147,11 +110,26 @@ sequenceDiagram
   S-->>A: result + _meta["x402/payment-response"]
 ```
 
-A call to a paid tool without payment returns an MCP error result whose `structuredContent` contains the x402 `PaymentRequired` (price, asset, network, recipient). The client signs an EIP-3009 authorization (a signed "move this much USDC to that address" message) and retries with the payment in `_meta["x402/payment"]`. The server checks that the payment matches the tool, price, asset, network, and recipient exactly, asks the facilitator to verify it, runs the tool, and settles only if the tool succeeded. If settlement fails, the tool output is withheld. The receipt is returned in `_meta["x402/payment-response"]`.
+The first call comes back with a price. The agent's code signs a permission to move that amount, once, to that address, and calls again. A facilitator (a service that checks payments and sends them to the chain) confirms the signature, the tool runs, and the payment is collected. Your server never holds a private key.
 
-## Status
+It implements the [x402 v2 transport for MCP](https://github.com/coinbase/x402/blob/main/specs/transports-v2/mcp.md) on the official [C# SDK](https://github.com/modelcontextprotocol/csharp-sdk), with protocol types and wallet from [x402-dotnet](https://github.com/michielpost/x402-dotnet).
 
-Preview / pre-release (0.1.0, not published to NuGet). Last checked: 2026-12-19. CI runs on pull requests (`.github/workflows/ci.yml`); NuGet publish runs on `v*` tags (`.github/workflows/release.yml`).
+## What it does not do
+
+- No payment has been collected on a real chain yet. The public test service has checked its signatures; the full round has run only with the local stand-in.
+- One fixed price per call. Paying by usage is not there yet.
+- Chat apps do not pay by themselves. The paying side is your agent code.
+- The tool runs before the payment is collected. If two calls race with the same signed payment, both can run, and only one gets its answer ([payment checks](docs/explanation/payment-checks.md)).
+- Spending limits live in memory and start again when the agent restarts.
+
+## Where it is going
+
+| | State | Source |
+|---|---|---|
+| Fixed prices, limits for agents, receipts | Works today, on the test network | [samples](samples) |
+| Pay by usage: agree on a maximum, charge what was used | Planned | [issue 9](https://github.com/Egoushka/x402-mcp-dotnet/issues/9) |
+| A NuGet package | Planned: the release job is written and waits for the first version tag | [release.yml](.github/workflows/release.yml) |
+| A full paid round on the public test network, recorded | Planned | [docs/claims.md](docs/claims.md) |
 
 ## Help and feedback
 
