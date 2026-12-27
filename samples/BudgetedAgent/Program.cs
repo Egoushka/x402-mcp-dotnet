@@ -35,7 +35,7 @@ var server = provider.GetRequiredService<McpServer>().RunAsync(stop.Token);
 var key = "0x" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)); // new and empty on every run
 var wallet = new EVMWallet(key, "eip155:84532", 84532)
 {
-    AssetAllowances = [new AssetAllowance { Asset = X402McpOptions.BaseSepoliaUsdc, TotalAllowance = 1_000_000, MaxPerRequestAllowance = 1_000_000 }],
+    AssetAllowances = [new AssetAllowance { Asset = X402McpOptions.BaseSepoliaUsdc, TotalAllowance = 1_000_000, MaxPerRequestAllowance = 1_000_000 }], // derive: 1 USDC cap at 6 decimals, wide on purpose so the spend limiter below is what stops the agent
 };
 var budget = new X402SpendLimiter(new X402SpendLimits { PerCall = 1_000, PerDay = 3_000 });
 
