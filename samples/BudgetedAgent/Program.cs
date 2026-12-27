@@ -61,7 +61,14 @@ Console.WriteLine($"payments settled: {facilitator.Settled}, counted against the
 await stop.CancelAsync();
 clientToServer.Writer.Complete();
 serverToClient.Writer.Complete();
-try { await server; } catch (OperationCanceledException) { }
+try
+{
+    await server;
+}
+catch (OperationCanceledException)
+{
+    // Expected: the line above that cancels `stop` is how this sample ends its own server.
+}
 
 [McpServerToolType]
 public sealed class WeatherTools
